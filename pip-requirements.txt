@@ -1,4 +1,4 @@
-tornado==4.3
-websocket-client==0.34.0
+tornado
+websocket-client
 coverage
 supervisor

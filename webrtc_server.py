@@ -4,7 +4,7 @@ from tornado import websocket, web, ioloop
 import os, sys
 import json
 import logging
-from urllib import urlencode, quote
+from urllib.parse import urlencode, quote
 from collections import OrderedDict, defaultdict
 import uuid
 import threading
@@ -36,7 +36,7 @@ logger.setLevel(logging.DEBUG)
 
 ICE_URL = r'/ice_servers'
 ICE_ACCESS_TOKEN = '7af52166dadf6e1e3d46100fe272f85e'
-#ice servers
+# ice servers
 iceServers = [
   {
     'urls': 'stun:stun.l.google.com:19302',
@@ -57,7 +57,7 @@ iceServers = [
     'credential': 'lN48+q3dzIvVFTIojLICy53W0lo9vujIoBcLExzS6pI=',
     'username': '70cfe39ec1b0922d41f49812f110383f31c7d0e861b27e40d58e5a1b453f4c01'
   }
-  ];
+  ]
 
 
 def has_ice_pass(request_handler):
@@ -68,7 +68,7 @@ def has_ice_pass(request_handler):
 def get_ice_pass():
     return ICE_ACCESS_TOKEN
 
-#in the future these values would be put in cache maybe
+# in the future these values would be put in cache maybe
 clients = {}
 
 def get_notice_msg(msg, msg_type=SERVER_NOTICE_TYPE):
@@ -81,11 +81,11 @@ def get_notice_msg(msg, msg_type=SERVER_NOTICE_TYPE):
 
 def make_url(host, path, protocol=WS_PROTOCOL, **kwargs):
     base_url = '%s://%s%s' % (protocol, host, path)
-    query_string =  urlencode(OrderedDict(kwargs))
+    query_string = urlencode(OrderedDict(kwargs))
     return '%s?%s' % (base_url, query_string)
 
 def make_relative_url(path, **kwargs):
-    query_string =  urlencode(OrderedDict(kwargs))
+    query_string = urlencode(OrderedDict(kwargs))
     return '%s?%s' % (path, query_string)
 
 class ICEServerHandler(web.RequestHandler):
@@ -165,7 +165,7 @@ class WebRTCHandler(BaseHandler):
         self.peer_id = self.get_query_argument('peer_id', None)
         logger.info('new id: %s, peer: %s, session_id: %s' % (self.id, self.peer_id, self.session_id))
         if self.id and self.id is not self.peer_id:
-            if clients.has_key(self.id) is False:
+            if self.id in clients:
                 clients[self.id] = set()  #removing thread lock since impact is only with present peer
                 # lock = threading.Lock()
                 # with lock:
@@ -190,14 +190,14 @@ class WebRTCHandler(BaseHandler):
                         client.write_message(message)
                         logger.debug('sent to %s<%s>' % (client.id, client.session_id))
                         sent = True
-                    except Exception, ex:
+                    except Exception as ex:
                         logger.error('error sending from: %s, To: %s' % (self.id, self.peer_id))
         for client in my_clients:
             if (client is not self) and (client.peer_id == self.peer_id):  ##notify your other clients of your msg
                 try:
                     client.write_message(message)
                     logger.debug('sent to other device %s. session_id: %s' % (client.id, client.session_id))
-                except Exception, ex:
+                except Exception as ex:
                     logger.error('error sending to other device: %s, To: %s' % (self.id, self.peer_id))
         if not sent:
             logger.debug('message to: %s not sent' % self.peer_id)
